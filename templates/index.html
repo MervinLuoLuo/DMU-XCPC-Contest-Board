@@ -53,7 +53,9 @@
 // the directory above them — the plugin's own asset layout, minus the version directory.
 window.CDN_HOST = new URL('{{ root }}', location.href).href;
 window.__toAssetUrl = url => window.CDN_HOST + url;
-window.DATA_HOST = '/';
+// Empty, so the data URL stays relative to this page: a leading '/' would resolve against the
+// domain and leave a GitHub Pages project path (/<repo>/…).
+window.DATA_HOST = '';
 window.DATA_REGION = 'CDP';
 window.DEFAULT_LANG = 'zh-CN';
 window.DATA_SOURCE = '{{ root }}data/contest.json#allInOne=true';
