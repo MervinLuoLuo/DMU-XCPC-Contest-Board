@@ -1,0 +1,47 @@
+// `node test-data.mjs`: the converter matches the package it was built from.
+import { readFileSync } from 'node:fs';
+import { unzip } from './cdp/zip.js';
+import { buildBoardDocument, collectFiles, parseRelTime } from './cdp/data-source.js';
+
+const entries = await unzip(readFileSync('cdp.zip'));
+const files = collectFiles(entries);
+const document = buildBoardDocument(files);
+const { contest } = document;
+
+assert(contest.problem_quantity === files.problems.length, 'número de columnas');
+assert(document.teams.length === files.teams.length, 'número de equipos');
+assert(document.submissions.length === files.submissions.length, 'número de envíos');
+assert(contest.start_time === Date.parse(files.state.started) / 1000, 'hora de inicio');
+assert(contest.penalty === parseRelTime(files.contest.penalty_time) / 60000, 'penalización');
+
+// El motor otorga medallas por puesto: tantas plazas como equipos premiados en el paquete.
+for (const tier of ['gold', 'silver', 'bronze']) {
+    const awarded = files.awards.find((award) => award.id === `${tier}-medal`).team_ids.length;
+    assert(contest.medal.all[tier] === awarded, `medallas ${tier}`);
+}
+assert(contest.medal.all.hydroAwards.firstSolve === files.awards.some((award) => award.id.startsWith('first-to-solve-')), 'primera sangre');
+
+// Cada envío citado tiene una columna y un veredicto válidos.
+// Accept is the board's own status; every other verdict is passed through unchanged.
+const verdicts = new Set(files.judgements.map((judgement) => judgement.judgement_type_id));
+const boardStatus = (verdict) => (verdict === 'AC' || verdict === 'CORRECT' ? 'CORRECT' : verdict);
+for (const submission of document.submissions) {
+    assert(submission.problem_id >= 0 && submission.problem_id < contest.problem_quantity, 'problema fuera de rango');
+    assert(submission.timestamp >= 0, 'envío antes de empezar');
+    assert(document.teams.some((team) => team.team_id === submission.team_id), 'equipo desconocido');
+    if (submission.status === 'PENDING') continue;
+    assert([...verdicts].some((verdict) => boardStatus(verdict) === submission.status), `veredicto ${submission.status}`);
+}
+
+// La página publicada no debe pedir el índice de concursos de XCPCIO (eso es la ruta `/`, que no
+// dibuja el tablero): el tablero vive en board/scoreboard/ y `/` sólo redirige.
+const page = readFileSync('board/scoreboard/index.html', 'utf8');
+assert(page.includes('"component": "board"') || page.includes("component: 'board'"), 'componente board en la configuración');
+assert(page.includes('board/scoreboard') || page.includes('../../assets/'), 'rutas relativas del tablero');
+const entryPoint = readFileSync('index.html', 'utf8');
+assert(entryPoint.includes('board/scoreboard/'), 'la portada redirige al tablero');
+
+function assert(condition, label) {
+    if (!condition) throw new Error(`falló: ${label}`);
+    console.log(`ok: ${label}`);
+}

@@ -1,0 +1,1 @@
+import{A as e,C as t,G as n,b as r,z as i}from"./vue.runtime.esm-bundler-PS363-X6.js";import{t as a}from"./_plugin-vue_export-helper-BDNMzG2s.js";e();var o={},s={"text-gray-700":``,"dark:text-gray-200":``};function c(e,a){let o=n(`RouterView`);return i(),r(`main`,s,[t(o)])}var l=a(o,[[`render`,c]]);export{l as default};

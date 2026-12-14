@@ -1,0 +1,1 @@
+:where(#app) .PENDING[data-v-f55781a9]{color:#3bb4f2}:where(#app) .RUNNING[data-v-f55781a9]{color:#5eb95e}:where(#app) .FROZEN[data-v-f55781a9]{color:#dd514c}:where(#app) .FINISHED[data-v-f55781a9]{color:#0e90d2}:where(#app) .PAUSED[data-v-f55781a9]{color:#3bb4f2}

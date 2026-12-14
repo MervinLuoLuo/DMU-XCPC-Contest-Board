@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>竞赛榜单</title>
+<link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ root }}assets/{{ css }}">
+<link rel="stylesheet" href="{{ root }}assets/enhanced.css">
+<link rel="stylesheet" href="{{ root }}page.css">
+</head>
+<body>
+<!-- templates/xcpcio_plus_board.html of the plugin, without the contest actions: a package archive
+     has no session, no realtime view and no settings page. The wrapper classes are Hydro's, which
+     enhanced.css styles. -->
+<div class="row xp-page xp-board-page"><div class="medium-12 columns">
+  <section class="section visible xp-board-section" aria-label="竞赛榜单">
+    <div class="section__header xp-page-header">
+      <div><h1 class="section__title" id="xp-title">竞赛榜单</h1></div>
+    </div>
+    <div class="section__body xp-board-body" id="xcpcio-plus">
+      <details id="xp-board-filter">
+        <summary>高级筛选</summary>
+        <div id="xp-filter-rules"></div>
+        <div class="xp-filter-controls">
+          <button type="button" class="button" id="xp-filter-add">添加规则</button>
+          <label>规则组合 <select class="select" id="xp-filter-match"><option value="any">任一满足</option><option value="all">全部满足</option></select></label>
+          <label>匹配队伍 <select class="select" id="xp-filter-action"><option value="pin">置顶</option><option value="only">仅显示</option></select></label>
+          <button type="button" class="button primary" id="xp-filter-apply">应用筛选</button>
+          <button type="button" class="button" id="xp-filter-clear">清除筛选</button>
+          <button type="button" class="button" id="xp-filter-export">导出文本</button>
+          <button type="button" class="button" id="xp-filter-import">导入文本</button>
+        </div>
+        <textarea class="textbox" id="xp-filter-transfer" aria-label="筛选规则文本" rows="4" hidden></textarea>
+        <span id="xp-filter-message" role="status"></span>
+      </details>
+      <div id="app" aria-label="XCPCIO 榜单"></div>
+      <p id="xp-podium" class="xp-muted" hidden></p>
+      <p id="xp-special" class="xp-special" hidden></p>
+      <p class="note" id="xp-message" role="status">正在读取比赛数据…</p>
+      <div class="xp-board-footnote">
+        <div class="xp-legend" id="xp-legend" aria-label="榜单图例">
+          <span><i class="xp-dot xp-gold"></i>金奖</span><span><i class="xp-dot xp-silver"></i>银奖</span><span><i class="xp-dot xp-bronze"></i>铜奖</span>
+          <span class="xp-result-key"><i class="xp-dot xp-first"></i>首次通过</span><span class="xp-result-key"><i class="xp-dot xp-correct"></i>通过</span><span class="xp-result-key"><i class="xp-dot xp-incorrect"></i>未通过</span><span class="xp-result-key"><i class="xp-dot xp-pending"></i>评测中</span><span class="xp-result-key"><i class="xp-dot xp-frozen"></i>封榜</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div></div>
+<script>
+// The template's inline script: the board reads its data from window.DATA_SOURCE. Chunks it asks
+// for already start with `assets/`, and the patched ranking engine imports award-policy.mjs from
+// the directory above them — the plugin's own asset layout, minus the version directory.
+window.CDN_HOST = new URL('{{ root }}', location.href).href;
+window.__toAssetUrl = url => window.CDN_HOST + url;
+window.DATA_HOST = '/';
+window.DATA_REGION = 'CDP';
+window.DEFAULT_LANG = 'zh-CN';
+window.DATA_SOURCE = '{{ root }}data/contest.json#allInOne=true';
+// A deployed package never changes; the board does not need to poll it.
+window.REFETCH_INTERVAL = 0;
+// XCPCIO draws itself from its runtime config: `component: 'board'` picks the standings page and
+// `dataSource` is the URL it fetches. Without it the engine falls back to its home page (which asks
+// for index/contest_list.json) and to the route path as the data source. `window.RUNTIME_CONFIG`
+// wins over the copy in localStorage, so this decides before the engine starts.
+window.RUNTIME_CONFIG = {
+  ...(window.RUNTIME_CONFIG || {}),
+  component: 'board',
+  dataSource: window.DATA_SOURCE,
+  dataHost: window.DATA_HOST,
+  cdnHost: window.CDN_HOST,
+  defaultLang: window.DEFAULT_LANG,
+  refetchInterval: 0,
+};
+</script>
+<script>
+// The contest's own name is in the package; the board only draws it once its data has loaded.
+fetch('{{ root }}data/contest.json').then(response => response.json()).then((board) => {
+  const name = board.contest?.contest_name;
+  if (!name) return;
+  const title = document.getElementById('xp-title');
+  title.textContent = name;
+  document.title = name;
+  document.getElementById('xp-message').hidden = true;
+}).catch((error) => {
+  document.getElementById('xp-message').textContent = `比赛数据读取失败：${error.message}`;
+});
+</script>
+<script type="module" src="{{ root }}assets/board-ui.js"></script>
+<script type="module" crossorigin src="{{ root }}assets/{{ js }}"></script>
+</body>
+</html>

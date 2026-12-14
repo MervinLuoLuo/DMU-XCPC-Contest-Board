@@ -1,0 +1,1 @@
+function e(e){for(;e.endsWith(`/`);)e=e.slice(0,-1);return`${e}/`}function t(t,n){return t?.url?!n||t.url.startsWith(`http`)||t.url.startsWith(`/`)?t.url:`${e(n)}${t.url}`:t?.base64?t.mime?`data:${t.mime};base64,${t.base64}`:`data:image/${t.type??`png`};base64,${t.base64}`:``}export{t};

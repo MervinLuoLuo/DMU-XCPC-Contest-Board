@@ -1,0 +1,28 @@
+/* Hydro's shell: the plugin inherits the host site's layout sheet (layout/basic.html). Only the
+   parts this page uses are reproduced here, so enhanced.css and the board see the same structure. */
+:root { --font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #f8f9fa; color: #555; font-family: var(--font-family); }
+.theme--dark body { background: #232323; }
+.row { box-sizing: border-box; max-width: 1920px; margin: 16px auto; padding: 0 16px; }
+@media (max-width: 767px) { .row { margin: 8px auto; padding: 0 6px; } }
+.row > .columns { min-width: 0; }
+.section { background: #fff; border: 1px solid #e4e4e4; border-radius: 4px; }
+.theme--dark .section { background: #303030; border-color: #424242; }
+.section__title { margin: 0; font-size: 20px; font-weight: 600; color: #444; }
+.theme--dark .section__title { color: #eee; }
+.button {
+  display: inline-block; box-sizing: border-box; padding: 6px 16px; border: 1px solid #d9d9d9; border-radius: 4px;
+  background: #fff; color: #555; font: inherit; line-height: 1.5; text-align: center; text-decoration: none; cursor: pointer;
+}
+.button:hover { border-color: #5f9fd6; color: #5f9fd6; }
+.button.primary { border-color: #5f9fd6; background: #5f9fd6; color: #fff; }
+.button.primary:hover { background: #4a8dc8; color: #fff; }
+.theme--dark .button { border-color: #555; background: #3a3a3a; color: #ddd; }
+.theme--dark .button.primary { border-color: #5f9fd6; background: #5f9fd6; color: #fff; }
+.select, .textbox {
+  box-sizing: border-box; padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff;
+  color: #555; font: inherit; line-height: 1.5;
+}
+.theme--dark .select, .theme--dark .textbox { border-color: #555; background: #3a3a3a; color: #ddd; }
+details > summary { color: #286590; }
