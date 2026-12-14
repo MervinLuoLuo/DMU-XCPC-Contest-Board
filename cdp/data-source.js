@@ -97,7 +97,15 @@ export function contestAwards(awards) {
         perBoard.set(group, counts);
     }
 
-    return { plain, perBoard, rules };
+    // Every other award (最佳女队, 首杀, 顽强拼搏…) is shown as a line under the board, with its teams.
+    const named = (nameOfTeam) => list
+        .filter((award) => !/^(gold|silver|bronze)-medal$/.test(String(award.id)) && !/^medal-\d+-/.test(String(award.id)))
+        .map((award) => ({
+            name: String(award.citation || award.id),
+            teams: (award.team_ids || []).map(nameOfTeam).filter(Boolean),
+        }))
+        .filter((award) => award.teams.length > 0);
+    return { plain, perBoard, rules, named };
 }
 
 /** The medal places for one board: its own when the package lists them, else the package-wide ones. */
@@ -195,9 +203,13 @@ export function buildBoardDocument(files) {
     const groupsOrDefault = Object.keys(groups).length ? groups : { official: '正式参赛', unofficial: '非正式参赛' };
     // Each board gets the places the package lists for it, or the package-wide ones when it lists none.
     const boardName = (groupId) => boardOf.get(groupId) ?? groupId;
+    const teamName = new Map(teams.map((team) => [team.team_id, team.name]));
+    const nameOfTeam = (id) => teamName.get(String(id));
+    // The special awards sit under the board; they belong to the contest, not to one board.
+    const specialAwards = awards.named(nameOfTeam);
     const medalFor = (id) => ({ ...(id === 'all'
         ? medalPlacesFor(awards, ['official'], boardName)
-        : medalPlacesFor(awards, groupIdsOf(id), boardName)), hydroAwards: awards.rules });
+        : medalPlacesFor(awards, groupIdsOf(id), boardName)), hydroAwards: awards.rules, ...(id === 'all' ? { hydroSpecialAwards: specialAwards } : {}) });
     return {
         contest: {
             contest_name: String(contest.formal_name || contest.name || 'Contest'),

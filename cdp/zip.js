@@ -14,6 +14,11 @@ if (typeof process !== 'undefined' && process.versions?.node) {
 
 /** Unpack a ZIP (central directory at the end of the file) into `[path, text]` pairs. */
 export async function unzip(buffer) {
+    return (await unzipBytes(buffer)).map(([name, bytes]) => [name, new TextDecoder().decode(bytes)]);
+}
+
+/** The same, keeping each entry as bytes: images are copied, not read as text. */
+export async function unzipBytes(buffer) {
     const bytes = new Uint8Array(buffer);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let end = -1;
@@ -33,18 +38,18 @@ export async function unzip(buffer) {
         const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
         const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
         const data = bytes.subarray(start, start + compressed);
-        if (!name.endsWith('/')) entries.push([name, await decode(data, method)]);
+        if (!name.endsWith('/')) entries.push([name, await inflate(data, method)]);
         at += 46 + nameLength + extraLength + commentLength;
     }
     return entries;
 }
 
-async function decode(data, method) {
-    if (method === 0) return new TextDecoder().decode(data);
+async function inflate(data, method) {
+    if (method === 0) return new Uint8Array(data);
     if (method !== 8) throw new Error(`压缩包使用了不支持的压缩方式 ${method}`);
     // DecompressionStream inflates raw DEFLATE, which is what ZIP stores.
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Response(stream).text();
+    return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 /** Fetch and unpack a package, then project it for the board. */

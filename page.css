@@ -122,3 +122,18 @@ details > summary { color: #286590; }
   .xp-contests__meta { display: none; }
   .xp-layout > .row { margin-top: 10px; }
 }
+
+/* Special awards under the board (最佳女队, 首杀…). enhanced.css lays them out as a wrap; here each
+   one becomes a chip so a long list stays readable. */
+.xp-page .xp-special:not([hidden]) {
+  gap: 6px 8px; margin: 10px 0 4px; font-size: 13px;
+}
+.xp-page .xp-special > span {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 3px 10px; border: 1px solid #e8ecf0; border-radius: 999px;
+  background: #fafbfc; color: #405264; line-height: 1.6;
+}
+.xp-page .xp-special strong { color: #286590; font-weight: 600; margin-right: 0; }
+.theme--dark .xp-page .xp-special > span { border-color: #3a3a3a; background: #2f2f2f; color: #dfe6ec; }
+.theme--dark .xp-page .xp-special strong { color: #a8d3f5; }
+@media (max-width: 1023px) { .xp-page .xp-special:not([hidden]) { font-size: 12px; } }
