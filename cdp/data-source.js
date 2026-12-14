@@ -144,18 +144,25 @@ export function buildBoardDocument(files) {
     const problems = (data.problems || []).slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0));
     // Board columns are problem positions, so records are indexed by that position.
     const positionOf = new Map(problems.map((problem, index) => [String(problem.id), index]));
-    // The board only knows Hydro's `official` / `unofficial`. A feed names its groups freely, and a
-    // team may sit in a group named after another one (`group-1` called "observers"), so resolve by
-    // name: any group whose own name says so is an unofficial (打星) team.
+    // The board draws one tab per group it is given, so a package's own groups are kept as they are —
+    // 大一队伍 and 女生队伍 of a contest are boards of their own. Hydro's `official` / `unofficial` keep
+    // their ids. A feed names its groups freely and a team may sit in a group named after another one
+    // (`group-1` called "observers"), so an entry that only stands for another is folded into it.
     const rawGroups = (data.groups || []).map((group) => ({ id: String(group.id), name: String(group.name || group.id) }));
     const nameOfGroup = new Map(rawGroups.map((group) => [group.id, group.name]));
-    const isUnofficial = (id) => id === 'unofficial' || /^(observers|打星队伍)$/.test(nameOfGroup.get(id) ?? '') || /打星/.test(nameOfGroup.get(id) ?? '');
-    const isOfficial = (id) => id === 'official' || /^(participants|正式队伍)$/.test(nameOfGroup.get(id) ?? '') || /正式/.test(nameOfGroup.get(id) ?? '');
-    const groups = { official: '正式参赛', unofficial: '非正式参赛' };
+    const isUnofficial = (id) => id === 'unofficial' || /^(observers|打星队伍)$/.test(nameOfGroup.get(id) ?? '')
+        || (nameOfGroup.get(id) ?? '').includes('打星') || (nameOfGroup.get(id) ?? '') === '非正式参赛';
+    const isOfficial = (id) => id === 'official' || /^(participants|正式队伍)$/.test(nameOfGroup.get(id) ?? '')
+        || nameOfGroup.get(id) === '正式参赛';
+    const groups = {};
     for (const group of rawGroups) {
-        if (isUnofficial(group.id) && !/^(observers|group-\d+)$/.test(nameOfGroup.get(group.id))) groups.unofficial = group.name;
-        if (isOfficial(group.id) && !/^(participants|group-\d+)$/.test(nameOfGroup.get(group.id))) groups.official = group.name;
+        // An alias (`group-1` = "observers") is not a board of its own: it repeats the group it names.
+        const alias = /^(observers|participants|group-\d+)$/.test(group.id) || rawGroups.some((other) => other.id !== group.id && other.id === group.name);
+        const id = isUnofficial(group.id) ? 'unofficial' : isOfficial(group.id) ? 'official' : group.id;
+        if (alias && groups[id]) continue;
+        groups[id] = groups[id] || group.name;
     }
+    if (!Object.keys(groups).length) groups.official = '正式参赛';
     // A package's awards name their own board (`medal-1-gold-group-1`), so say which board each of its
     // groups is, and use that id for the board so the package's medals can be found again.
     const boardOf = new Map();
@@ -170,7 +177,10 @@ export function buildBoardDocument(files) {
     const teams = (data.teams || []).map((team) => ({
         team_id: String(team.id), name: String(team.display_name || team.name || team.label || team.id),
         organization: organization.get(String(team.organization_id)) || '',
-        group: (team.group_ids || []).map(String).some(isUnofficial) ? ['unofficial'] : ['official'],
+        // Every board the team belongs to, so 大一队伍 / 女生队伍 are found again; aliases fold into
+        // the group they name, and a team with no group shows on the official board.
+        group: [...new Set((team.group_ids || []).map(String).map((id) => (isUnofficial(id) ? 'unofficial' : isOfficial(id) ? 'official' : id))
+            .filter((id) => id in groups))],
         // Which school the team counts for in school ranks (assets/award-policy.mjs).
         tag: [`hydro:school:${String(team.organization_id ?? team.id)}`],
     }));

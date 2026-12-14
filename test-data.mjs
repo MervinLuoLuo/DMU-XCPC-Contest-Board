@@ -78,6 +78,15 @@ assert(safewind.teams.some((team) => team.group[0] === 'unofficial'), 'feed: equ
 // Este paquete sí premia: un juego de plazas por tablero (group-1 打星, group-2 正式). El tablero
 // principal usa las plazas del oficial, y el tablero 打星 tiene las suyas.
 assert(safewind.contest.medal.unofficial.gold === 1, 'feed: plazas del tablero 打星');
+// Todos los tableros del paquete llegan al documento: 大一队伍 y 女生队伍 son tableros propios.
+const dmu = JSON.parse(readFileSync('data/dmu-2026.json', 'utf8'));
+const dmuGroups = new Set(Object.keys(dmu.contest.group));
+assert(dmuGroups.has('official') && dmu.contest.group.official === '正式参赛', 'dmu: el tablero oficial conserva su nombre');
+assert(dmuGroups.has('unofficial'), 'dmu: tablero 打星');
+assert([...dmuGroups].some((id) => dmu.contest.group[id].includes('大一')), 'dmu: tablero 大一队伍');
+assert([...dmuGroups].some((id) => dmu.contest.group[id].includes('女生')), 'dmu: tablero 女生队伍');
+for (const id of dmuGroups) assert(dmu.contest.medal[id], `dmu: premios del tablero ${id}`);
+
 // Los premios de primera sangre no se listan: el tablero ya los marca en cada casilla.
 assert(!safewind.contest.medal.all.hydroSpecialAwards.some((award) => /首杀|first/i.test(award.name)), 'feed: sin premios de primera sangre');
 // Aunque el paquete premie el tablero 打星, aquí esos equipos no reciben medalla.
