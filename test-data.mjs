@@ -12,12 +12,20 @@ assert(contest.problem_quantity === files.problems.length, 'número de columnas'
 assert(document.teams.length === files.teams.length, 'número de equipos');
 assert(document.submissions.length === files.submissions.length, 'número de envíos');
 assert(contest.start_time === Date.parse(files.state.started) / 1000, 'hora de inicio');
-assert(contest.penalty === parseRelTime(files.contest.penalty_time) / 60000, 'penalización');
+// El motor cobra `contest.penalty` SEGUNDOS por envío rechazado (su valor por defecto es 1200).
+assert(contest.penalty === parseRelTime(files.contest.penalty_time) / 1000, 'penalización en segundos');
 
 // El motor otorga medallas por puesto: tantas plazas como equipos premiados en el paquete.
 for (const tier of ['gold', 'silver', 'bronze']) {
     const awarded = files.awards.find((award) => award.id === `${tier}-medal`).team_ids.length;
     assert(contest.medal.all[tier] === awarded, `medallas ${tier}`);
+}
+// Las medallas son de los puestos oficiales: un equipo no oficial (打星) nunca recibe una.
+assert(contest.medal.all.hydroAwards.unofficialMedals === false, 'nadie no oficial recibe medalla');
+const officialIds = new Set(files.teams.filter((team) => team.group_ids.includes('official')).map((team) => String(team.id)));
+for (const tier of ['gold', 'silver', 'bronze']) {
+    const awarded = files.awards.find((award) => award.id === `${tier}-medal`).team_ids.map(String);
+    assert(awarded.every((id) => officialIds.has(id)), `${tier}: solo equipos oficiales`);
 }
 assert(contest.medal.all.hydroAwards.firstSolve === files.awards.some((award) => award.id.startsWith('first-to-solve-')), 'primera sangre');
 

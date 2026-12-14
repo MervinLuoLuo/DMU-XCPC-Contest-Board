@@ -44,8 +44,9 @@ export function contestAwards(awards) {
     const rules = {
         // Hydro's own ranking rule (penalty in seconds, equal penalty shares a place).
         tieBreak: 'hydro', firstSolve: list.some((award) => String(award.id).startsWith('first-to-solve-')),
-        // The package already says which unofficial ("打星") teams are awarded.
-        unofficialMedals: true, unofficialFirstSolve: true,
+        // Medals belong to the official places: an unofficial ("打星") team never takes one, whatever
+        // it solves. First solves keep counting unofficial teams, as the package awards them.
+        unofficialMedals: false, unofficialFirstSolve: true,
     };
     return { gold: count('gold'), silver: count('silver'), bronze: count('bronze'), hydroAwards: rules };
 }
@@ -59,7 +60,8 @@ export function buildBoardDocument(data) {
     const duration = parseRelTime(contest.duration) ?? 0;
     const ended = parseTime(state.ended) ?? started + duration;
     const endedAt = Math.max(started, ended);
-    const penaltyMinutes = Math.round((parseRelTime(contest.penalty_time) ?? 1_200_000) / 60_000);
+    // The board charges a rejected submission `contest.penalty` seconds (its own default is 1200).
+    const penaltySeconds = Math.round((parseRelTime(contest.penalty_time) ?? 1_200_000) / 1000);
 
     const problems = (data.problems || []).slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0));
     // Board columns are problem positions, so records are indexed by that position.
@@ -110,7 +112,7 @@ export function buildBoardDocument(data) {
             frozen_time: 0,
             problem_quantity: problems.length,
             problem_id: problems.map((problem) => String(problem.label ?? problem.ordinal)),
-            penalty: penaltyMinutes, organization: '学校',
+            penalty: penaltySeconds, organization: '学校',
             status_time_display: { correct: true, incorrect: true, pending: true },
             balloon_color: problems.map((problem) => {
                 const color = hexColor(problem.rgb) ?? hexColor(problem.color);
