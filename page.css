@@ -137,3 +137,8 @@ details > summary { color: #286590; }
 .theme--dark .xp-page .xp-special > span { border-color: #3a3a3a; background: #2f2f2f; color: #dfe6ec; }
 .theme--dark .xp-page .xp-special strong { color: #a8d3f5; }
 @media (max-width: 1023px) { .xp-page .xp-special:not([hidden]) { font-size: 12px; } }
+
+/* The 工具 tab holds a countdown, balloons and an image export — none of which mean anything for an
+   archived contest, so it is not offered. Hidden rather than removed: the engine keeps its own tab
+   state and would land on the missing panel if it ever selected it. */
+.xp-menu-items .second-level-menu-item[data-xp-hide='utility'] { display: none !important; }

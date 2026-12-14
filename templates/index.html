@@ -126,6 +126,17 @@ fetch(window.DATA_SOURCE.split('#')[0]).then((response) => {
   document.getElementById('xp-message').textContent = `比赛数据读取失败：${error.message}（${SELECTED || '未选择比赛'}）`;
 });
 </script>
+<script type="module">
+// Drop the 工具 tab (countdown, balloons, image export): an archived contest has no use for them. The
+// label is the engine's own translation, so the tab is found by the text it shows.
+const hideUnusedTabs = () => {
+  for (const item of document.querySelectorAll('#app .xp-menu-items .second-level-menu-item')) {
+    if (item.textContent.trim() === '工具') item.dataset.xpHide = 'utility';
+  }
+};
+new MutationObserver(hideUnusedTabs).observe(document.getElementById('app'), { childList: true, subtree: true });
+hideUnusedTabs();
+</script>
 <script type="module" src="{{ root }}assets/board-ui.js"></script>
 <script type="module" crossorigin src="{{ root }}assets/{{ js }}"></script>
 </body>
