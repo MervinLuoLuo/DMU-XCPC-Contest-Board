@@ -121,8 +121,15 @@ export function medalPlacesFor(awards, groupIds, boardName = (id) => id) {
     // A package that only lists medals per board still needs the main board: unless it says
     // otherwise, the main board is the official one (打星 teams never displace the places there).
     if (awards.perBoard.has('official')) return awards.perBoard.get('official');
-    return awards.plain;
+    // `gold-medal` style is one set of places for the contest. It applies to the main board and to the
+    // official one; a board the package never mentions (大一队伍, 女生队伍…) has no medals, so its
+    // ranks stay plain instead of borrowing the contest's places.
+    const contestWide = groupIds.includes('official') || groupIds.length === 0;
+    return contestWide ? awards.plain : NO_MEDALS;
 }
+
+/** A board without medals. */
+const NO_MEDALS = Object.freeze({ gold: 0, silver: 0, bronze: 0 });
 
 /** The board document for one unpacked CDP package (its own files, or a package that is a feed only). */
 export function buildBoardDocument(files) {

@@ -86,6 +86,13 @@ assert(dmuGroups.has('unofficial'), 'dmu: tablero 打星');
 assert([...dmuGroups].some((id) => dmu.contest.group[id].includes('大一')), 'dmu: tablero 大一队伍');
 assert([...dmuGroups].some((id) => dmu.contest.group[id].includes('女生')), 'dmu: tablero 女生队伍');
 for (const id of dmuGroups) assert(dmu.contest.medal[id], `dmu: premios del tablero ${id}`);
+// El paquete da plazas para todo el concurso; un tablero que no menciona (大一队伍, 女生队伍) se queda
+// sin medallas en vez de heredarlas.
+for (const id of dmuGroups) {
+    if (id === 'official') continue;
+    const counts = dmu.contest.medal[id];
+    assert(counts.gold === 0 && counts.silver === 0 && counts.bronze === 0, `dmu: ${id} sin medallas`);
+}
 
 // Los premios de primera sangre no se listan: el tablero ya los marca en cada casilla.
 assert(!safewind.contest.medal.all.hydroSpecialAwards.some((award) => /首杀|first/i.test(award.name)), 'feed: sin premios de primera sangre');
