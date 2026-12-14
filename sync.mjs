@@ -1,16 +1,73 @@
-// Deploys a CDP package: `node sync.mjs [path/to/cdp.zip]` unpacks it, writes the board document the
-// page loads (data/contest.json) and keeps the package beside it for reference. `node build.mjs` then
-// regenerates index.html. Both run before publishing; GitHub Pages serves the result as static files.
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+// Deploys CDP packages. Each package becomes `data/<slug>.json` (the board document the page loads)
+// plus a `data/<slug>.zip` copy, and `data/contests.json` lists them in the order the sidebar shows.
+//
+//   node sync.mjs                      重建全部已登记的包（用 data/ 里保存的 .zip）
+//   node sync.mjs 名.cdp.zip ...       加入或更新这些包
+//   node sync.mjs --remove 名          从榜单中移除
+//
+// Adding a package: `node sync.mjs Safewind-Cup.zip` (the slug comes from the file name);
+// `node sync.mjs cdp.zip --slug dmu-2026` names it explicitly.
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { unzip } from './cdp/zip.js';
 import { buildBoardDocument, collectFiles } from './cdp/data-source.js';
 
-const source = process.argv[2] || './cdp.zip';
-const entries = await unzip(await readFile(source));
-const files = collectFiles(entries);
-const document = buildBoardDocument(files);
-await mkdir('./data', { recursive: true });
-await writeFile('./data/contest.json', JSON.stringify(document));
-await writeFile('./data/contest.zip', await readFile(source));
-const { contest_name, problem_quantity } = document.contest;
-console.log(`${source} → data/contest.json：${contest_name}，${problem_quantity} 题，${document.teams.length} 队，${document.submissions.length} 次提交`);
+const DATA = './data';
+const LIST = `${DATA}/contests.json`;
+await mkdir(DATA, { recursive: true });
+
+/** File name → a stable slug that survives on any file system and in a URL. */
+const slugOf = (file) => basename(file, '.zip').replace(/\.cdp$/i, '')
+    .normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'contest';
+
+const list = existsSync(LIST) ? JSON.parse(await readFile(LIST, 'utf8')) : [];
+const bySlug = new Map(list.map((entry) => [entry.slug, entry]));
+
+/** Read a package zip and write its board document. */
+async function deploy(path, slug, title) {
+    const zip = await readFile(path);
+    const document = buildBoardDocument(collectFiles(await unzip(zip)));
+    await writeFile(`${DATA}/${slug}.json`, JSON.stringify(document));
+    await writeFile(`${DATA}/${slug}.zip`, zip);
+    const entry = { slug, title: title || document.contest.contest_name };
+    bySlug.set(slug, entry);
+    const { contest } = document;
+    console.log(`  ${path} → data/${slug}.json：${entry.title}，${contest.problem_quantity} 题，${document.teams.length} 队，${document.submissions.length} 次提交`);
+    return entry;
+}
+
+const args = process.argv.slice(2);
+const removeAt = args.indexOf('--remove');
+if (removeAt >= 0) {
+    const slug = args[removeAt + 1];
+    bySlug.delete(slug);
+    await rm(`${DATA}/${slug}.json`, { force: true });
+    await rm(`${DATA}/${slug}.zip`, { force: true });
+    console.log(`已移除 ${slug}`);
+} else if (args.length) {
+    // Each argument is a package; `--slug <name>` next after it names it explicitly.
+    const slugAt = args.indexOf('--slug');
+    const explicit = slugAt >= 0 ? args[slugAt + 1] : null;
+    const paths = args.filter((arg, index) => arg !== '--slug' && index !== slugAt + 1);
+    for (const path of paths) {
+        const slug = explicit || slugOf(path);
+        console.log(`部署 ${path} → ${slug}`);
+        await deploy(path, slug, bySlug.get(slug)?.title);
+    }
+} else {
+    // No arguments: rebuild every registered package from its saved copy. The list is the source of
+    // truth, so a package whose zip is missing is reported instead of silently dropped.
+    for (const entry of list) {
+        const zipPath = `${DATA}/${entry.slug}.zip`;
+        if (!existsSync(zipPath)) { console.log(`跳过 ${entry.slug}：缺少 ${zipPath}`); bySlug.delete(entry.slug); continue; }
+        console.log(`重建 ${entry.slug}`);
+        await deploy(zipPath, entry.slug, entry.title);
+    }
+}
+
+// The sidebar order: the order already listed wins, new packages go last.
+const ordered = list.map((entry) => bySlug.get(entry.slug)).filter(Boolean);
+for (const entry of bySlug.values()) if (!ordered.some((item) => item.slug === entry.slug)) ordered.push(entry);
+await writeFile(LIST, JSON.stringify(ordered, null, 2));
+console.log(`data/contests.json：${ordered.map((entry) => entry.title).join('、') || '（空）'}`);

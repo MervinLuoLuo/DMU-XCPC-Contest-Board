@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { unzip } from './cdp/zip.js';
 import { buildBoardDocument, collectFiles, parseRelTime } from './cdp/data-source.js';
 
-const entries = await unzip(readFileSync('cdp.zip'));
+// Cada paquete registrado en data/contests.json (el zip guardado junto a su documento).
+const registered = JSON.parse(readFileSync('data/contests.json', 'utf8'));
+assert(registered.length > 0, 'hay al menos un concurso registrado');
+const entries = await unzip(readFileSync('data/dmu-2026.zip'));
 const files = collectFiles(entries);
 const document = buildBoardDocument(files);
 const { contest } = document;
@@ -55,6 +58,24 @@ for (const file of ['index.html', 'board/scoreboard/index.html', 'index.html']) 
 }
 assert(readFileSync('board/scoreboard/index.html', 'utf8').includes('Logo.svg'), 'icono Logo.svg en el tablero');
 assert(readFileSync('Logo.svg', 'utf8').includes('<svg'), 'Logo.svg existe');
+
+// Cada concurso de la lista tiene su documento y su zip, y el documento se puede volver a generar
+// desde el zip con el mismo número de equipos y envíos (así un paquete nunca queda a medias).
+for (const entry of registered) {
+    const stored = JSON.parse(readFileSync(`data/${entry.slug}.json`, 'utf8'));
+    const rebuilt = buildBoardDocument(collectFiles(await unzip(readFileSync(`data/${entry.slug}.zip`))));
+    assert(stored.teams.length === rebuilt.teams.length, `${entry.slug}: equipos guardados`);
+    assert(stored.submissions.length === rebuilt.submissions.length, `${entry.slug}: envíos guardados`);
+    assert(stored.contest.contest_name === entry.title, `${entry.slug}: título guardado`);
+}
+
+// El paquete de sólo feed (ICPC Tools) no trae awards: no se inventan medallas, y sus grupos
+// (participants / observers) se resuelven a official / unofficial.
+const safewind = JSON.parse(readFileSync('data/safewind-cup.json', 'utf8'));
+assert(safewind.teams.every((team) => team.group.length === 1), 'feed: cada equipo en un grupo');
+assert(safewind.teams.some((team) => team.group[0] === 'unofficial'), 'feed: equipos 打星 marcados');
+assert(safewind.contest.medal.all.gold === 0, 'feed: sin medallas inventadas');
+
 
 function assert(condition, label) {
     if (!condition) throw new Error(`falló: ${label}`);

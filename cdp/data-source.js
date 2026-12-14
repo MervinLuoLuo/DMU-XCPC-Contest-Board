@@ -22,16 +22,46 @@ const hexColor = (value) => {
     return hex ? `#${hex.length === 3 ? hex.replace(/./g, '$&$&') : hex}` : null;
 };
 
-/** Keep the package's own top-level files, whatever directory the ZIP nests them in. */
+/**
+ * Keep what a package says about the contest: either the per-collection JSON files, or the event feed
+ * alone (ICPC Tools writes the whole contest as one `event-feed.ndjson`).
+ */
 export function collectFiles(entries) {
     const files = {};
     for (const [path, content] of entries) {
         const parts = String(path).replace(/\\/g, '/').split('/').filter(Boolean);
         if (parts.length > 2) continue;
-        const json = /^(contest|state|judgement-types|problems|groups|organizations|teams|submissions|judgements|awards)\.json$/.exec(parts.at(-1));
+        const name = parts.at(-1);
+        if (name === 'event-feed.ndjson') { files.feed = typeof content === 'string' ? content : new TextDecoder().decode(content); continue; }
+        const json = /^(contest|state|judgement-types|problems|groups|organizations|teams|submissions|judgements|awards)\.json$/.exec(name);
         if (json) files[json[1]] = typeof content === 'string' ? JSON.parse(content) : content;
     }
     return files;
+}
+
+/**
+ * The feed replays the contest from the beginning; the newest version of each record wins, in the
+ * shapes the rest of this module reads. A feed event for a collection carries one record.
+ */
+export function readFeed(text) {
+    const data = {};
+    for (const line of String(text).split('\n')) {
+        if (!line.trim()) continue;
+        let event;
+        try { event = JSON.parse(line); } catch { continue; }
+        if (!event?.type) continue;
+        if (event.type === 'contest' || event.type === 'state') { data[event.type] = event.data; continue; }
+        const collection = (data[event.type] ||= []);
+        const key = String(event.id ?? event.data?.id ?? '');
+        const index = collection.findIndex((record) => String(record?.id) === key);
+        if (key && index >= 0) collection[index] = event.data; else collection.push(event.data);
+    }
+    return data;
+}
+
+/** A package's own files, or the feed when that is all it has (feed records are authoritative). */
+export function packageData(files) {
+    return files.feed ? readFeed(files.feed) : files;
 }
 
 /**
@@ -51,27 +81,43 @@ export function contestAwards(awards) {
     return { gold: count('gold'), silver: count('silver'), bronze: count('bronze'), hydroAwards: rules };
 }
 
-/** The board document for one unpacked CDP package. */
-export function buildBoardDocument(data) {
+/** The board document for one unpacked CDP package (its own files, or a package that is a feed only). */
+export function buildBoardDocument(files) {
+    const data = packageData(files);
     const contest = data.contest || {};
     const state = data.state || {};
     const started = parseTime(state.started) ?? parseTime(contest.start_time);
     if (started === null) throw new Error('CDP 包缺少 contest.json 的 start_time');
-    const duration = parseRelTime(contest.duration) ?? 0;
+    const duration = typeof contest.duration === 'number' ? contest.duration * 60_000 : parseRelTime(contest.duration) ?? 0;
     const ended = parseTime(state.ended) ?? started + duration;
     const endedAt = Math.max(started, ended);
     // The board charges a rejected submission `contest.penalty` seconds (its own default is 1200).
-    const penaltySeconds = Math.round((parseRelTime(contest.penalty_time) ?? 1_200_000) / 1000);
+    // `penalty_time` is a RELTIME string in a Hydro export and a plain number of minutes in an ICPC
+    // Tools feed; the board wants seconds either way.
+    const penaltySeconds = typeof contest.penalty_time === 'number'
+        ? Math.round(contest.penalty_time * 60)
+        : Math.round((parseRelTime(contest.penalty_time) ?? 1_200_000) / 1000);
 
     const problems = (data.problems || []).slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0));
     // Board columns are problem positions, so records are indexed by that position.
     const positionOf = new Map(problems.map((problem, index) => [String(problem.id), index]));
-    const groups = Object.fromEntries((data.groups || []).map((group) => [String(group.id), String(group.name || group.id)]));
+    // The board only knows Hydro's `official` / `unofficial`. A feed names its groups freely, and a
+    // team may sit in a group named after another one (`group-1` called "observers"), so resolve by
+    // name: any group whose own name says so is an unofficial (打星) team.
+    const rawGroups = (data.groups || []).map((group) => ({ id: String(group.id), name: String(group.name || group.id) }));
+    const nameOfGroup = new Map(rawGroups.map((group) => [group.id, group.name]));
+    const isUnofficial = (id) => id === 'unofficial' || /^(observers|打星队伍)$/.test(nameOfGroup.get(id) ?? '') || /打星/.test(nameOfGroup.get(id) ?? '');
+    const isOfficial = (id) => id === 'official' || /^(participants|正式队伍)$/.test(nameOfGroup.get(id) ?? '') || /正式/.test(nameOfGroup.get(id) ?? '');
+    const groups = { official: '正式参赛', unofficial: '非正式参赛' };
+    for (const group of rawGroups) {
+        if (isUnofficial(group.id) && !/^(observers|group-\d+)$/.test(nameOfGroup.get(group.id))) groups.unofficial = group.name;
+        if (isOfficial(group.id) && !/^(participants|group-\d+)$/.test(nameOfGroup.get(group.id))) groups.official = group.name;
+    }
     const organization = new Map((data.organizations || []).map((org) => [String(org.id), String(org.formal_name || org.name || '')]));
     const teams = (data.teams || []).map((team) => ({
         team_id: String(team.id), name: String(team.display_name || team.name || team.label || team.id),
         organization: organization.get(String(team.organization_id)) || '',
-        group: (team.group_ids || []).map(String).filter((id) => id in groups),
+        group: (team.group_ids || []).map(String).some(isUnofficial) ? ['unofficial'] : ['official'],
         // Which school the team counts for in school ranks (assets/award-policy.mjs).
         tag: [`hydro:school:${String(team.organization_id ?? team.id)}`],
     }));

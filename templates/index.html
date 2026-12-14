@@ -10,10 +10,18 @@
 <link rel="stylesheet" href="{{ root }}page.css">
 </head>
 <body>
-<!-- templates/xcpcio_plus_board.html of the plugin, without the contest actions: a package archive
-     has no session, no realtime view and no settings page. The wrapper classes are Hydro's, which
-     enhanced.css styles. -->
-<div class="row xp-page xp-board-page"><div class="medium-12 columns">
+<!-- The plugin's own board page (templates/xcpcio_plus_board.html), without the contest actions: an
+     archive has no session, no realtime view and no settings page. The wrapper classes are Hydro's,
+     which enhanced.css styles. The sidebar lists one entry per contest package. -->
+<div class="xp-layout">
+  <nav class="xp-contests" aria-label="比赛">
+    <a class="xp-contests__brand" href="{{ root }}">
+      <img src="{{ root }}Logo.svg" alt="" width="28" height="28">
+      <span>DMU XCPC Board</span>
+    </a>
+    <ul id="xp-contest-list"><li class="xp-contests__empty">正在读取比赛…</li></ul>
+  </nav>
+  <div class="row xp-page xp-board-page"><div class="medium-12 columns">
   <section class="section visible xp-board-section" aria-label="竞赛榜单">
     <div class="section__header xp-page-header">
       <div><h1 class="section__title" id="xp-title">DMU XCPC Board</h1></div>
@@ -46,8 +54,9 @@
       </div>
     </div>
   </section>
-</div></div>
-<script>
+  </div></div>
+</div>
+<script type="module">
 // The template's inline script: the board reads its data from window.DATA_SOURCE. Chunks it asks
 // for already start with `assets/`, and the patched ranking engine imports award-policy.mjs from
 // the directory above them — the plugin's own asset layout, minus the version directory.
@@ -58,7 +67,10 @@ window.__toAssetUrl = url => window.CDN_HOST + url;
 window.DATA_HOST = '';
 window.DATA_REGION = 'CDP';
 window.DEFAULT_LANG = 'zh-CN';
-window.DATA_SOURCE = '{{ root }}data/contest.json#allInOne=true';
+// The selected contest: `?contest=<slug>`, else the first listed in data/contests.json.
+const CONTESTS = await (await fetch('{{ root }}data/contests.json')).json();
+const SELECTED = new URLSearchParams(location.search).get('contest') || CONTESTS[0]?.slug || '';
+window.DATA_SOURCE = `{{ root }}data/${SELECTED}.json#allInOne=true`;
 // A deployed package never changes; the board does not need to poll it.
 window.REFETCH_INTERVAL = 0;
 // XCPCIO draws itself from its runtime config: `component: 'board'` picks the standings page and
@@ -74,18 +86,32 @@ window.RUNTIME_CONFIG = {
   defaultLang: window.DEFAULT_LANG,
   refetchInterval: 0,
 };
-</script>
-<script>
-// The contest's own name is in the package; the board only draws it once its data has loaded.
-fetch('{{ root }}data/contest.json').then(response => response.json()).then((board) => {
-  const name = board.contest?.contest_name;
-  if (!name) return;
-  const title = document.getElementById('xp-title');
-  // The heading names the contest; the tab keeps the site's own name.
-  title.textContent = name;
+
+// The sidebar: one link per package, the selected one marked. A plain link reloads the page, which is
+// what the engine wants — it reads its data source once, at start-up.
+const list = document.getElementById('xp-contest-list');
+list.replaceChildren(...(CONTESTS.length ? CONTESTS.map((contest) => {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = `?contest=${encodeURIComponent(contest.slug)}`;
+  link.textContent = contest.title;
+  if (contest.slug === SELECTED) { link.setAttribute('aria-current', 'page'); item.className = 'is-active'; }
+  item.append(link);
+  return item;
+}) : [Object.assign(document.createElement('li'), { className: 'xp-contests__empty', textContent: '还没有比赛' })]));
+// The heading names the contest, and the tab shows it too: board-ui.js captures document.title when
+// it starts and pins it (its observer restores any later change), so this runs before that script.
+const selected = CONTESTS.find((contest) => contest.slug === SELECTED);
+if (selected) {
+  document.getElementById('xp-title').textContent = selected.title;
+  document.title = `${selected.title} - DMU XCPC Board`;
+}
+// The note goes away once the document is there; a wrong `?contest=` says so instead of a blank board.
+fetch(window.DATA_SOURCE.split('#')[0]).then((response) => {
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   document.getElementById('xp-message').hidden = true;
 }).catch((error) => {
-  document.getElementById('xp-message').textContent = `比赛数据读取失败：${error.message}`;
+  document.getElementById('xp-message').textContent = `比赛数据读取失败：${error.message}（${SELECTED || '未选择比赛'}）`;
 });
 </script>
 <script type="module" src="{{ root }}assets/board-ui.js"></script>
