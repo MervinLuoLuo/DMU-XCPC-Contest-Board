@@ -78,6 +78,8 @@ assert(safewind.teams.some((team) => team.group[0] === 'unofficial'), 'feed: equ
 // Este paquete sí premia: un juego de plazas por tablero (group-1 打星, group-2 正式). El tablero
 // principal usa las plazas del oficial, y el tablero 打星 tiene las suyas.
 assert(safewind.contest.medal.unofficial.gold === 1, 'feed: plazas del tablero 打星');
+// Los premios de primera sangre no se listan: el tablero ya los marca en cada casilla.
+assert(!safewind.contest.medal.all.hydroSpecialAwards.some((award) => /首杀|first/i.test(award.name)), 'feed: sin premios de primera sangre');
 // Aunque el paquete premie el tablero 打星, aquí esos equipos no reciben medalla.
 assert(safewind.contest.medal.unofficial.hydroAwards.unofficialMedals === false, 'feed: 打星 sin medalla');
 assert(safewind.contest.medal.official.gold === 1, 'feed: plazas del tablero 正式');

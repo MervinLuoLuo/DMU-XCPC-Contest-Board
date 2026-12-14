@@ -98,8 +98,10 @@ export function contestAwards(awards) {
     }
 
     // Every other award (最佳女队, 首杀, 顽强拼搏…) is shown as a line under the board, with its teams.
+    // First-solve awards stay out: the board already marks them on the problem cells.
     const named = (nameOfTeam) => list
         .filter((award) => !/^(gold|silver|bronze)-medal$/.test(String(award.id)) && !/^medal-\d+-/.test(String(award.id)))
+        .filter((award) => !String(award.id).startsWith('first-to-solve'))
         .map((award) => ({
             name: String(award.citation || award.id),
             teams: (award.team_ids || []).map(nameOfTeam).filter(Boolean),
