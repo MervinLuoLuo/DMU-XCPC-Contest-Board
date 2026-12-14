@@ -37,7 +37,10 @@ async function deploy(path, slug, title) {
     const collections = entries.filter(([name]) => /^(contest|state|judgement-types|problems|groups|organizations|teams|submissions|judgements|awards)\.json$/.test(String(name).split('/').at(-1)));
     const dataEntries = collections.length ? collections : entries.filter(([name]) => String(name).endsWith('event-feed.ndjson'));
     await writeFile(`${DATA}/${slug}.zip`, zipEntries(dataEntries));
-    const entry = { slug, title: title || document.contest.contest_name };
+    // The sidebar's second line: when it ran and how many teams took part.
+    const day = new Date(document.contest.start_time * 1000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+    const entry = { slug, title: title || document.contest.contest_name,
+        subtitle: `${day} · ${document.teams.length} 队` };
     bySlug.set(slug, entry);
     const { contest } = document;
     console.log(`  ${path} → data/${slug}.json：${entry.title}，${contest.problem_quantity} 题，${document.teams.length} 队，${document.submissions.length} 次提交`);

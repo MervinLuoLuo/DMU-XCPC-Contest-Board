@@ -78,10 +78,8 @@ export function contestAwards(awards) {
     const rules = {
         // Hydro's own ranking rule (penalty in seconds, equal penalty shares a place).
         tieBreak: 'hydro', firstSolve: list.some((award) => String(award.id).startsWith('first-to-solve-')),
-        // A medal belongs to a place on the board it was awarded on. A package that awards an
-        // unofficial ("打星") board lists those medals under that board's group, so nothing has to be
-        // suppressed here; the counts below already say who may take one.
-        unofficialMedals: true, unofficialFirstSolve: true,
+        // 打星 teams take no medal, on any board: only official places are awarded here.
+        unofficialMedals: false, unofficialFirstSolve: true,
     };
     // `gold-medal` style: the same places on every board.
     const plain = Object.fromEntries(tiers.map((tier) => [tier, list

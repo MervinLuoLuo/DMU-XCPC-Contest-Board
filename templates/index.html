@@ -19,6 +19,7 @@
       <img src="{{ root }}Logo.svg" alt="" width="28" height="28">
       <span>DMU XCPC Board</span>
     </a>
+    <p class="xp-contests__label">比赛</p>
     <ul id="xp-contest-list"><li class="xp-contests__empty">正在读取比赛…</li></ul>
   </nav>
   <div class="row xp-page xp-board-page"><div class="medium-12 columns">
@@ -94,7 +95,18 @@ list.replaceChildren(...(CONTESTS.length ? CONTESTS.map((contest) => {
   const item = document.createElement('li');
   const link = document.createElement('a');
   link.href = `?contest=${encodeURIComponent(contest.slug)}`;
-  link.textContent = contest.title;
+  // The full name wraps in the rail; the second line says how many teams took part, if the package
+  // recorded it — enough to tell two contests of the same series apart.
+  const name = document.createElement('span');
+  name.className = 'xp-contests__title';
+  name.textContent = contest.title;
+  link.append(name);
+  if (contest.subtitle) {
+    const meta = document.createElement('span');
+    meta.className = 'xp-contests__meta';
+    meta.textContent = contest.subtitle;
+    link.append(meta);
+  }
   if (contest.slug === SELECTED) { link.setAttribute('aria-current', 'page'); item.className = 'is-active'; }
   item.append(link);
   return item;
