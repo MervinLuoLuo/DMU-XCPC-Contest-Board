@@ -58,8 +58,12 @@ if (app) {
     // every pass sets or clears it for whatever school the row shows now.
     function setLogo(row, name) {
         const id = name === '未填写学校' ? 'icpc' : logoNames?.[schoolKey(name)];
+        // Un id de 12 hex es el de los logos del paquete; cualquier otro valor es un archivo
+        // directamente (`大连海事大学.webp`), que es como se nombran los de este sitio.
         const src = /^[a-f0-9]{64}$/.test(id) ? `/xcpcio-school-logos/${id}.png`
-            : id === 'icpc' || /^[a-f0-9]{12}$/.test(id) ? new URL(`${id}.webp`, logoBase).href : '';
+            : !id ? ''
+            : id === 'icpc' || /^[a-f0-9]{12}$/.test(id) ? new URL(`${id}.webp`, logoBase).href
+            : new URL(`${encodeURIComponent(id)}.webp`, logoBase).href;
         if (row.dataset.xpLogo === src) return;
         row.dataset.xpLogo = src;
         row.classList.toggle('xp-has-logo', !!src);

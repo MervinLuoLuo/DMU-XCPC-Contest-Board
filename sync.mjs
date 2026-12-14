@@ -9,7 +9,6 @@
 // `node sync.mjs cdp.zip --slug dmu-2026` names it explicitly.
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { unzip, unzipBytes, zipEntries } from './cdp/zip.js';
@@ -20,24 +19,28 @@ const LIST = `${DATA}/contests.json`;
 await mkdir(DATA, { recursive: true });
 
 /**
- * The organizations' own logos are inside the package (`organizations/<id>/logo.*`), and the board
- * finds a logo by the school's name in assets/logos/index.json. Register one per school, under the
- * 12-hex id the board asks for, converting to the webp it expects.
+ * The organizations' own logos are inside the package (`organizations/<id>/logo.*`). They are kept in
+ * assets/logos/ named after the school, which is how the board finds one: it looks the school's name
+ * up in assets/logos/index.json and loads `<that name>.webp`.
+ *
+ * A file already there is left alone: a logo dropped in by hand is the one to show.
  */
 async function installOrganizationLogos(zip, document) {
     const entries = (await unzipBytes(zip)).filter(([name]) => /\/organizations\/[^/]+\/logo\.[a-z]+$/i.test(name));
     if (!entries.length) return;
     const byOrg = new Map(entries.map(([name, bytes]) => [name.split('/').at(-2), { name, bytes }]));
-    const { names } = JSON.parse(await readFile('./assets/logos/index.json', 'utf8').catch(() => '{"names":{}}'));
+    const index = JSON.parse(await readFile('./assets/logos/index.json', 'utf8').catch(() => '{"names":{}}'));
+    index.names ||= {};
     const schoolOfOrg = new Map(document.teams.map((team) => [String(team.tag?.[0] || '').replace('hydro:school:', ''), team.organization]));
     let added = 0;
     for (const [org, school] of schoolOfOrg) {
         const logo = byOrg.get(org);
         if (!logo || !school) continue;
-        const id = createHash('sha256').update(school.normalize('NFKC').trim().replace(/\s+/g, ' ')).digest('hex').slice(0, 12);
-        const target = `./assets/logos/${id}.webp`;
+        const name = school.normalize('NFKC').trim().replace(/\s+/g, ' ');
+        const target = `./assets/logos/${name}.webp`;
+        if (existsSync(target)) { index.names[schoolKey(name)] = name; continue; }
         const ext = logo.name.split('.').at(-1).toLowerCase();
-        const tmp = `./assets/logos/.${id}.${ext}`;
+        const tmp = `./assets/logos/.${name}.${ext}`;
         await writeFile(tmp, logo.bytes);
         try {
             execFileSync('magick', [tmp, target], { stdio: 'ignore' });
@@ -46,10 +49,11 @@ async function installOrganizationLogos(zip, document) {
         } finally {
             await rm(tmp, { force: true });
         }
-        names[school.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase()] = id;
+        index.names[schoolKey(name)] = name;
         added++;
     }
-    if (added) await writeFile('./assets/logos/index.json', JSON.stringify({ source: 'contest package', names }));
+    await writeFile('./assets/logos/index.json', JSON.stringify({ source: 'contest package', names: index.names }, null, 1));
+    if (added) console.log(`  ${added} 个校徽已写入 assets/logos/`);
 }
 
 /** File name → a stable slug that survives on any file system and in a URL. */
@@ -59,7 +63,9 @@ const slugOf = (file) => basename(file, '.zip').replace(/\.cdp$/i, '')
 const list = existsSync(LIST) ? JSON.parse(await readFile(LIST, 'utf8')) : [];
 const bySlug = new Map(list.map((entry) => [entry.slug, entry]));
 
-/** Read a package zip and write its board document. */
+/** The key a school's logo is looked up by (the board normalises the same way). */
+const schoolKey = (name) => String(name).normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
 async function deploy(path, slug, title) {
     const zip = await readFile(path);
     const entries = await unzip(zip);

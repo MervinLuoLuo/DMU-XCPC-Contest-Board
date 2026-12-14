@@ -1,1 +1,35 @@
-{"source":"contest package","names":{"anhui university":"0d748c9d40d0","dalian maritime university":"6679674c38d9","dalian university of technology":"6171d3961ca1","harbin engineering university":"e200c6a3621e","nanjing university of aeronautics and astronautics":"f90d332cd8a1","sichuan agricultural university":"3faf799f0ea2","南京航空航天大学":"f90d332cd8a1","哈尔滨工程大学":"e200c6a3621e","四川农业大学":"3faf799f0ea2","大连海事大学":"6679674c38d9","大连理工大学":"6171d3961ca1","安徽大学":"0d748c9d40d0","yzm007":"976e3df53171","shining_qwq":"6bbff4f4983f","tttfred":"781ac5e2e8cd","cixianzi":"fb43ac32a559","ll06hydro":"e262a4c78f88","xiamo123452":"d33ab3958e17","zhensama":"4d32bb0b933c","超时喵限":"c8ce77c8545b","wt_hy":"385e78a067f3","那是因为我还没有启动 那是因为我还没有启":"8f72e87e53ca","yinxin_z":"e4f88503624d","yeceng":"fb7e151317e4","小新喜欢看月亮":"a1a1e61f5883","awesomush":"6034f3452ccd","alaaladaka":"c99e8368a189","teamcapoo":"b5a992cbf9e8","喵喵物理学职业技术学院":"f5b134d6afea","商丘第一高级技工学院":"7436d68de4a1"}}
+{
+ "source": "assets/logos",
+ "names": {
+  "anhui university": "安徽大学",
+  "dalian maritime university": "大连海事大学",
+  "dalian university of technology": "大连理工大学",
+  "harbin engineering university": "哈尔滨工程大学",
+  "nanjing university of aeronautics and astronautics": "南京航空航天大学",
+  "sichuan agricultural university": "四川农业大学",
+  "南京航空航天大学": "南京航空航天大学",
+  "哈尔滨工程大学": "哈尔滨工程大学",
+  "四川农业大学": "四川农业大学",
+  "大连海事大学": "大连海事大学",
+  "大连理工大学": "大连理工大学",
+  "安徽大学": "安徽大学",
+  "yzm007": "yzm007",
+  "shining_qwq": "shining_qwq",
+  "tttfred": "tttfred",
+  "cixianzi": "cixianzi",
+  "ll06hydro": "ll06hydro",
+  "xiamo123452": "xiamo123452",
+  "zhensama": "zhensama",
+  "超时喵限": "超时喵限",
+  "wt_hy": "wt_hy",
+  "那是因为我还没有启动 那是因为我还没有启": "那是因为我还没有启动 那是因为我还没有启",
+  "yinxin_z": "yinxin_z",
+  "yeceng": "yeceng",
+  "小新喜欢看月亮": "小新喜欢看月亮",
+  "awesomush": "awesomush",
+  "alaaladaka": "alaaladaka",
+  "teamcapoo": "teamcapoo",
+  "喵喵物理学职业技术学院": "喵喵物理学职业技术学院",
+  "商丘第一高级技工学院": "商丘第一高级技工学院"
+ }
+}

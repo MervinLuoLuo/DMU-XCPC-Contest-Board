@@ -28,3 +28,16 @@ python3 -m http.server 8765     # 或任意静态服务器
 ```
 
 打开 <http://127.0.0.1:8765/>，它会跳转到 `board/scoreboard/`。
+
+## 校徽
+
+所有校徽在同一目录 [assets/logos/](assets/logos/)，文件名为学校名：
+
+```
+assets/logos/大连海事大学.webp
+assets/logos/喵喵物理学职业技术学院.webp
+assets/logos/icpc.webp          # 没填学校时的通用标志
+```
+
+要换某个学校的校徽，直接把同名 `.webp` 文件放进去覆盖即可。`index.json` 记录
+学校名 → 文件名，`node sync.mjs` 只会在文件缺失时从包里补，不会覆盖已有文件。

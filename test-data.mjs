@@ -1,5 +1,5 @@
 // `node test-data.mjs`: the converter matches the package it was built from.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { unzip } from './cdp/zip.js';
 import { buildBoardDocument, collectFiles, parseRelTime } from './cdp/data-source.js';
 
@@ -59,6 +59,13 @@ for (const file of ['index.html', 'board/scoreboard/index.html', 'index.html']) 
 }
 assert(readFileSync('board/scoreboard/index.html', 'utf8').includes('Logo.svg'), 'icono Logo.svg en el tablero');
 assert(readFileSync('Logo.svg', 'utf8').includes('<svg'), 'Logo.svg existe');
+
+// Los logos viven en assets/logos/, con el nombre de la escuela: así se ve a quién pertenece cada
+// uno y se puede sustituir a mano. index.json dice qué archivo es de cada nombre.
+const logos = JSON.parse(readFileSync('assets/logos/index.json', 'utf8'));
+for (const [name, file] of Object.entries(logos.names)) {
+    assert(existsSync(`assets/logos/${file}.webp`), `logo de ${name}`);
+}
 
 // Cada concurso de la lista tiene su documento y su zip, y el documento se puede volver a generar
 // desde el zip con el mismo número de equipos y envíos (así un paquete nunca queda a medias).
