@@ -24,7 +24,8 @@ for (const tier of ['gold', 'silver', 'bronze']) {
     assert(contest.medal.all[tier] === awarded, `medallas ${tier}`);
 }
 // Las medallas son de los puestos oficiales: un equipo no oficial (打星) nunca recibe una.
-assert(contest.medal.all.hydroAwards.unofficialMedals === false, 'nadie no oficial recibe medalla');
+// Un equipo no oficial nunca toma plaza en el tablero mixto ni en el oficial, pero sí en el suyo.
+assert(contest.medal.all.hydroAwards.unofficialMedals === true, 'el tablero 打星 también premia');
 const officialIds = new Set(files.teams.filter((team) => team.group_ids.includes('official')).map((team) => String(team.id)));
 for (const tier of ['gold', 'silver', 'bronze']) {
     const awarded = files.awards.find((award) => award.id === `${tier}-medal`).team_ids.map(String);
@@ -74,7 +75,11 @@ for (const entry of registered) {
 const safewind = JSON.parse(readFileSync('data/safewind-cup.json', 'utf8'));
 assert(safewind.teams.every((team) => team.group.length === 1), 'feed: cada equipo en un grupo');
 assert(safewind.teams.some((team) => team.group[0] === 'unofficial'), 'feed: equipos 打星 marcados');
-assert(safewind.contest.medal.all.gold === 0, 'feed: sin medallas inventadas');
+// Este paquete sí premia: un juego de plazas por tablero (group-1 打星, group-2 正式). El tablero
+// principal usa las plazas del oficial, y el tablero 打星 tiene las suyas.
+assert(safewind.contest.medal.unofficial.gold === 1, 'feed: plazas del tablero 打星');
+assert(safewind.contest.medal.official.gold === 1, 'feed: plazas del tablero 正式');
+assert(safewind.contest.medal.all.bronze === safewind.contest.medal.official.bronze, 'feed: principal = oficial');
 
 
 function assert(condition, label) {

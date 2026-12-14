@@ -65,20 +65,55 @@ export function packageData(files) {
 }
 
 /**
- * Medals and first solves, taken from the package's award list. The counts are places on the main
- * board; the award policy applies them to every board the engine can switch to.
+ * Medals and first solves, taken from the package's award list. Two shapes exist:
+ *
+ *   gold-medal / silver-medal / bronze-medal           one set of medal places for the whole board
+ *   medal-<n>-<tier>-<group>                           one set per board (`group-1`, `group-2`…)
+ *
+ * The counts are places; the award policy applies them to the board they belong to.
  */
 export function contestAwards(awards) {
     const list = Array.isArray(awards) ? awards : [];
-    const count = (prefix) => list.filter((award) => String(award.id).startsWith(prefix)).reduce((sum, award) => sum + (award.team_ids || []).length, 0);
+    const tiers = ['gold', 'silver', 'bronze'];
     const rules = {
         // Hydro's own ranking rule (penalty in seconds, equal penalty shares a place).
         tieBreak: 'hydro', firstSolve: list.some((award) => String(award.id).startsWith('first-to-solve-')),
-        // Medals belong to the official places: an unofficial ("打星") team never takes one, whatever
-        // it solves. First solves keep counting unofficial teams, as the package awards them.
-        unofficialMedals: false, unofficialFirstSolve: true,
+        // A medal belongs to a place on the board it was awarded on. A package that awards an
+        // unofficial ("打星") board lists those medals under that board's group, so nothing has to be
+        // suppressed here; the counts below already say who may take one.
+        unofficialMedals: true, unofficialFirstSolve: true,
     };
-    return { gold: count('gold'), silver: count('silver'), bronze: count('bronze'), hydroAwards: rules };
+    // `gold-medal` style: the same places on every board.
+    const plain = Object.fromEntries(tiers.map((tier) => [tier, list
+        .filter((award) => String(award.id) === `${tier}-medal`)
+        .reduce((sum, award) => sum + (award.team_ids || []).length, 0)]));
+    // `medal-<n>-<tier>-<group>` style: places per board, keyed by that board's group id.
+    const perBoard = new Map();
+    for (const award of list) {
+        const match = /^medal-\d+-([a-z]+)-(.+)$/.exec(String(award.id));
+        if (!match) continue;
+        const [, tier, group] = match;
+        if (!tiers.includes(tier)) continue;
+        const counts = perBoard.get(group) || { gold: 0, silver: 0, bronze: 0 };
+        counts[tier] += (award.team_ids || []).length;
+        perBoard.set(group, counts);
+    }
+
+    return { plain, perBoard, rules };
+}
+
+/** The medal places for one board: its own when the package lists them, else the package-wide ones. */
+export function medalPlacesFor(awards, groupIds, boardName = (id) => id) {
+    for (const id of groupIds) {
+        const own = awards.perBoard.get(id);
+        if (own) return own;
+    }
+    // The package named its boards by group id; find the one that resolves to this board.
+    for (const [id, counts] of awards.perBoard) if (boardName(id) === groupIds[0]) return counts;
+    // A package that only lists medals per board still needs the main board: unless it says
+    // otherwise, the main board is the official one (打星 teams never displace the places there).
+    if (awards.perBoard.has('official')) return awards.perBoard.get('official');
+    return awards.plain;
 }
 
 /** The board document for one unpacked CDP package (its own files, or a package that is a feed only). */
@@ -113,6 +148,16 @@ export function buildBoardDocument(files) {
         if (isUnofficial(group.id) && !/^(observers|group-\d+)$/.test(nameOfGroup.get(group.id))) groups.unofficial = group.name;
         if (isOfficial(group.id) && !/^(participants|group-\d+)$/.test(nameOfGroup.get(group.id))) groups.official = group.name;
     }
+    // A package's awards name their own board (`medal-1-gold-group-1`), so say which board each of its
+    // groups is, and use that id for the board so the package's medals can be found again.
+    const boardOf = new Map();
+    for (const group of rawGroups) boardOf.set(group.id, isUnofficial(group.id) ? 'unofficial' : 'official');
+    const boardGroup = (board) => {
+        for (const [id, name] of boardOf) if (name === board && /^group-\d+$/.test(id)) return id;
+        return undefined;
+    };
+    /** The group ids a board can be known by in this package's award list. */
+    const groupIdsOf = (board) => [boardGroup(board), board].filter(Boolean);
     const organization = new Map((data.organizations || []).map((org) => [String(org.id), String(org.formal_name || org.name || '')]));
     const teams = (data.teams || []).map((team) => ({
         team_id: String(team.id), name: String(team.display_name || team.name || team.label || team.id),
@@ -150,6 +195,11 @@ export function buildBoardDocument(files) {
     // Every board the switcher offers uses the main board's award rules; the policy needs them per group.
     const awards = contestAwards(data.awards);
     const groupsOrDefault = Object.keys(groups).length ? groups : { official: '正式参赛', unofficial: '非正式参赛' };
+    // Each board gets the places the package lists for it, or the package-wide ones when it lists none.
+    const boardName = (groupId) => boardOf.get(groupId) ?? groupId;
+    const medalFor = (id) => ({ ...(id === 'all'
+        ? medalPlacesFor(awards, ['official'], boardName)
+        : medalPlacesFor(awards, groupIdsOf(id), boardName)), hydroAwards: awards.rules });
     return {
         contest: {
             contest_name: String(contest.formal_name || contest.name || 'Contest'),
@@ -166,7 +216,7 @@ export function buildBoardDocument(files) {
             }),
             group: groupsOrDefault,
             // The engine always offers an `all` board first, so it needs the rules as well.
-            medal: Object.fromEntries(['all', ...Object.keys(groupsOrDefault)].map((id) => [id, awards])),
+            medal: { all: medalFor('all'), ...Object.fromEntries(Object.keys(groupsOrDefault).map((id) => [id, medalFor(id)])) },
             options: {
                 disable_pending_page: true, enable_organization: true,
                 submission_timestamp_unit: 'millisecond', calculation_of_penalty: 'in_seconds',

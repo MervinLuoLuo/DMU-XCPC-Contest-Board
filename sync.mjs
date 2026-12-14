@@ -10,7 +10,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { unzip } from './cdp/zip.js';
+import { unzip, zipEntries } from './cdp/zip.js';
 import { buildBoardDocument, collectFiles } from './cdp/data-source.js';
 
 const DATA = './data';
@@ -27,9 +27,16 @@ const bySlug = new Map(list.map((entry) => [entry.slug, entry]));
 /** Read a package zip and write its board document. */
 async function deploy(path, slug, title) {
     const zip = await readFile(path);
-    const document = buildBoardDocument(collectFiles(await unzip(zip)));
+    const entries = await unzip(zip);
+    const document = buildBoardDocument(collectFiles(entries));
     await writeFile(`${DATA}/${slug}.json`, JSON.stringify(document));
-    await writeFile(`${DATA}/${slug}.zip`, zip);
+    // Keep only what the conversion reads. A package also carries team photos and a contest logo —
+    // sometimes most of its size — which this project never draws; the original stays where it is.
+    // The JSON collections are the package proper; the feed is the fallback for packages that ship
+    // only that. Keep one shape, whichever this package has, so the rebuild reads the same thing.
+    const collections = entries.filter(([name]) => /^(contest|state|judgement-types|problems|groups|organizations|teams|submissions|judgements|awards)\.json$/.test(String(name).split('/').at(-1)));
+    const dataEntries = collections.length ? collections : entries.filter(([name]) => String(name).endsWith('event-feed.ndjson'));
+    await writeFile(`${DATA}/${slug}.zip`, zipEntries(dataEntries));
     const entry = { slug, title: title || document.contest.contest_name };
     bySlug.set(slug, entry);
     const { contest } = document;

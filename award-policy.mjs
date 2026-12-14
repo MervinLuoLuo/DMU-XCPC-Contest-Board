@@ -22,8 +22,13 @@ export function applyAwardEligibility(rank) {
     ordered.sort((a, b) => compareStandings(ranking, a, b));
     rank.teams = ordered.map((row) => row.team);
     const awards = rank.contest.awards?.get(rank.options.group) || [];
+
     const same = (a, b) => sameStanding(ranking, a, b);
-    const places = awardPlaces(ordered, same);
+    // On the unofficial board its own teams are the ones that take places; on every other board only
+    // official teams do, so a 打星 team never displaces a medal there.
+    const board = rank.options?.group;
+    const countsOnBoard = board === 'unofficial' ? (row) => !row.official : (row) => row.official;
+    const places = awardPlaces(ordered, same, countsOnBoard);
     for (const row of ordered) {
         const team = row.team;
         const place = places.get(team.id);
@@ -31,8 +36,13 @@ export function applyAwardEligibility(rank) {
         team.awards = [];
         if (!row.solved || (!row.official && !rules?.unofficialMedals)) continue;
         const awardRank = rules?.medalRanking === 'school' ? place.school : rules?.medalSameScore === false ? place.position : place.rank;
+        // A medal belongs to the board it was awarded on. `unofficialMedals` says the package awards an
+        // unofficial board too, but those medals are only shown on that board: on the mixed `all` board
+        // an unofficial team is marked `*` and takes no medal, as the packages list them.
+        const onOwnBoard = countsOnBoard(row);
         team.awards = awards.filter((award) => awardRank >= award.minRank && awardRank <= award.maxRank
-            && (row.official || String(award.medalType).toLowerCase() !== 'honorable')).map((award) => award.medalType);
+            && onOwnBoard && (row.official || String(award.medalType).toLowerCase() !== 'honorable')).map((award) => award.medalType);
+
     }
     const names = new Map(rank.teams.map((team) => [team.id, team.name.getOrDefault('zh-CN')]));
     const podium = rules?.podiumEnabled

@@ -11,22 +11,26 @@
  */
 
 /** Positions for each row, counted only from official teams. A tie shares the counts at its start. */
-export function awardPlaces(rows, same) {
-  let official = 0;
+/**
+ * Places on one board. `counts` says which rows take a place: official teams on the mixed `all` board
+ * and on the official board, but on the unofficial board its own teams are the ones ranked.
+ */
+export function awardPlaces(rows, same, counts = (row) => row.official) {
+  let place = 0;
   const schools = new Set();
   const places = new Map();
   for (let first = 0; first < rows.length;) {
     let end = first + 1;
     while (end < rows.length && same(rows[first], rows[end])) end++;
-    const rank = official + 1;
+    const rank = place + 1;
     const school = schools.size + 1;
     for (let index = first; index < end; index++) {
       const row = rows[index];
-      if (row.official) {
-        official++;
+      if (counts(row)) {
+        place++;
         schools.add(row.school);
       }
-      places.set(row.teamId, { rank, school, position: row.official ? official : rank });
+      places.set(row.teamId, { rank, school, position: counts(row) ? place : rank });
     }
     first = end;
   }
