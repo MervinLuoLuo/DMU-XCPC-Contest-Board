@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>竞赛榜单</title>
-<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<title>DMU XCPC Board</title>
+<link rel="icon" href="../../Logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/index-C3O7FmZY.css">
 <link rel="stylesheet" href="../../assets/enhanced.css">
 <link rel="stylesheet" href="../../page.css">
@@ -16,7 +16,7 @@
 <div class="row xp-page xp-board-page"><div class="medium-12 columns">
   <section class="section visible xp-board-section" aria-label="竞赛榜单">
     <div class="section__header xp-page-header">
-      <div><h1 class="section__title" id="xp-title">竞赛榜单</h1></div>
+      <div><h1 class="section__title" id="xp-title">DMU XCPC Board</h1></div>
     </div>
     <div class="section__body xp-board-body" id="xcpcio-plus">
       <details id="xp-board-filter">
@@ -81,8 +81,8 @@ fetch('../../data/contest.json').then(response => response.json()).then((board) 
   const name = board.contest?.contest_name;
   if (!name) return;
   const title = document.getElementById('xp-title');
+  // The heading names the contest; the tab keeps the site's own name.
   title.textContent = name;
-  document.title = name;
   document.getElementById('xp-message').hidden = true;
 }).catch((error) => {
   document.getElementById('xp-message').textContent = `比赛数据读取失败：${error.message}`;

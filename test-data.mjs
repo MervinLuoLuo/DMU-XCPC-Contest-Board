@@ -40,6 +40,13 @@ assert(page.includes('"component": "board"') || page.includes("component: 'board
 assert(page.includes('board/scoreboard') || page.includes('../../assets/'), 'rutas relativas del tablero');
 const entryPoint = readFileSync('index.html', 'utf8');
 assert(entryPoint.includes('board/scoreboard/'), 'la portada redirige al tablero');
+// Nombre e icono del sitio en las dos páginas publicadas.
+for (const file of ['index.html', 'board/scoreboard/index.html', 'index.html']) {
+    const html = readFileSync(file, 'utf8');
+    assert(html.includes('<title>DMU XCPC Board</title>'), `título en ${file}`);
+}
+assert(readFileSync('board/scoreboard/index.html', 'utf8').includes('Logo.svg'), 'icono Logo.svg en el tablero');
+assert(readFileSync('Logo.svg', 'utf8').includes('<svg'), 'Logo.svg existe');
 
 function assert(condition, label) {
     if (!condition) throw new Error(`falló: ${label}`);
