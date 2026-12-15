@@ -41,3 +41,7 @@ assets/logos/icpc.webp          # 没填学校时的通用标志
 
 要换某个学校的校徽，直接把同名 `.webp` 文件放进去覆盖即可。`index.json` 记录
 学校名 → 文件名，`node sync.mjs` 只会在文件缺失时从包里补，不会覆盖已有文件。
+
+## 许可
+
+本项目采用 [MIT](https://github.com/MervinLuoLuo/DMU-XCPC-Contest-Board/blob/master/LICENSE) 许可证,感谢 [Hydro](https://github.com/hydro-dev/Hydro)、[XCPCIO](https://github.com/xcpcio/xcpcio) 和 [HCB](https://github.com/Albert-Li-Sz/HCB)。
