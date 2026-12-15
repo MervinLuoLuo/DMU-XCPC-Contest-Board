@@ -62,6 +62,13 @@ assert(readFileSync('board/scoreboard/index.html', 'utf8').includes('assets/Site
 assert(readFileSync('index.html', 'utf8').includes('assets/Site-Logo.svg'), 'icono en la portada');
 assert(readFileSync('assets/Site-Logo.svg', 'utf8').includes('<svg'), 'Site-Logo.svg existe');
 
+// El enlace al repositorio está en el pie del carril lateral, y el logo de la marca sale del
+// mismo archivo que el icono (Logo.svg ya no está en el proyecto).
+const board = readFileSync('board/scoreboard/index.html', 'utf8');
+assert(board.includes('DMU-XCPC-Contest-Board'), 'enlace al repositorio en la página');
+assert(!/href="[^"]*Logo\.svg"/.test(board.replace(/Site-Logo\.svg/g, '')) && !/src="[^"]*Logo\.svg"/.test(board.replace(/Site-Logo\.svg/g, '')), 'sin referencias a Logo.svg');
+assert(board.includes('assets/Site-Logo.svg'), 'logo de la marca');
+
 // Los logos viven en assets/logos/, con el nombre de la escuela: así se ve a quién pertenece cada
 // uno y se puede sustituir a mano. index.json dice qué archivo es de cada nombre.
 const logos = JSON.parse(readFileSync('assets/logos/index.json', 'utf8'));

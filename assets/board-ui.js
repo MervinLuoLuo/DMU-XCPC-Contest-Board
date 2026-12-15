@@ -57,11 +57,14 @@ if (app) {
     // participants without a school get the ICPC mark. Rows are recycled while scrolling, so
     // every pass sets or clears it for whatever school the row shows now.
     function setLogo(row, name) {
-        const id = name === '未填写学校' ? 'icpc' : logoNames?.[schoolKey(name)];
+        // Un equipo sin escuela, o con una que no tiene logo aquí, muestra la marca general en vez de
+        // quedarse vacío: `icpc.webp` es la casilla de relleno del tablero.
+        const id = name === '未填写学校' ? 'icpc'
+            : logoNames === null ? ''                        // aún no se sabe qué logos hay
+            : logoNames[schoolKey(name)] || 'icpc';          // sin logo propio → la marca general
         // Un id de 12 hex es el de los logos del paquete; cualquier otro valor es un archivo
         // directamente (`大连海事大学.webp`), que es como se nombran los de este sitio.
         const src = /^[a-f0-9]{64}$/.test(id) ? `/xcpcio-school-logos/${id}.png`
-            : !id ? ''
             : id === 'icpc' || /^[a-f0-9]{12}$/.test(id) ? new URL(`${id}.webp`, logoBase).href
             : new URL(`${encodeURIComponent(id)}.webp`, logoBase).href;
         if (row.dataset.xpLogo === src) return;
