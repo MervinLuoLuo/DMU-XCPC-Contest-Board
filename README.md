@@ -1,6 +1,6 @@
 # DMU-XCPC-Contest-Board
 
-大连海事大学 XCPC 校内比赛榜单存档。赛时榜单静态页面，样式与交互沿用 [Hydro Contest Better](https://github.com/Albert-Li-Sz/HCB) 的赛时榜单（XCPCIO 0.98 + 插件补丁 + `enhanced.css`），数据来自符合 OJ 获取的 CDP 数据包。
+大连海事大学 XCPC 校内比赛榜单存档。赛时榜单静态页面，样式与交互沿用 [HCB](https://github.com/Albert-Li-Sz/HCB) 的赛时榜单（XCPCIO 0.98 + 插件补丁 + `enhanced.css`），数据来自符合 OJ 获取的 CDP 数据包。
 
 ## 更新数据
 
