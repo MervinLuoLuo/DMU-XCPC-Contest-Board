@@ -57,8 +57,10 @@ for (const file of ['index.html', 'board/scoreboard/index.html', 'index.html']) 
     const html = readFileSync(file, 'utf8');
     assert(html.includes('<title>DMU XCPC Board</title>'), `título en ${file}`);
 }
-assert(readFileSync('board/scoreboard/index.html', 'utf8').includes('Logo.svg'), 'icono Logo.svg en el tablero');
-assert(readFileSync('Logo.svg', 'utf8').includes('<svg'), 'Logo.svg existe');
+// El icono del sitio es assets/Site-Logo.svg, en el tablero y en la portada que redirige.
+assert(readFileSync('board/scoreboard/index.html', 'utf8').includes('assets/Site-Logo.svg'), 'icono en el tablero');
+assert(readFileSync('index.html', 'utf8').includes('assets/Site-Logo.svg'), 'icono en la portada');
+assert(readFileSync('assets/Site-Logo.svg', 'utf8').includes('<svg'), 'Site-Logo.svg existe');
 
 // Los logos viven en assets/logos/, con el nombre de la escuela: así se ve a quién pertenece cada
 // uno y se puede sustituir a mano. index.json dice qué archivo es de cada nombre.

@@ -20,6 +20,7 @@ await writeFile('./index.html', `<!doctype html>
 <meta charset="utf-8">
 <title>DMU XCPC Board</title>
 <link rel="canonical" href="./${DIR}">
+<link rel="icon" href="./assets/Site-Logo.svg" type="image/svg+xml">
 <script>location.replace('./${DIR}' + location.search + location.hash);</script>
 <p>正在打开排名… <a href="./${DIR}">立即前往</a></p>
 `);
